@@ -9,7 +9,7 @@ import { input } from './input.js';
 
 function setCycle(game, fraction) {
   game.cycleT = DAY_LENGTH * fraction;
-  game.prevPhase = fraction < 0.42 ? 'day' : fraction < 0.58 ? 'dusk' : fraction < 0.88 ? 'night' : 'dawn';
+  game.prevPhase = fraction < 0.50 ? 'day' : fraction < 0.64 ? 'dusk' : fraction < 0.90 ? 'night' : 'dawn';
 }
 
 function moth(x, y, state, t) {

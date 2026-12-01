@@ -6,8 +6,8 @@ import { DAY_LENGTH, INK, VIEW_W, VIEW_H } from './config.js';
 
 // Darkness at points through the cycle (fraction -> 0..1), smoothly joined.
 const DARK_KEYS = [
-  [0.0, 0.0], [0.40, 0.04], [0.50, 0.34], [0.58, 0.78],
-  [0.74, 0.92], [0.88, 0.86], [0.95, 0.30], [1.0, 0.0],
+  [0.0, 0.0], [0.48, 0.02], [0.57, 0.30], [0.64, 0.75],
+  [0.78, 0.92], [0.90, 0.85], [0.96, 0.28], [1.0, 0.0],
 ];
 
 export function cycleFraction(game) {
@@ -16,9 +16,9 @@ export function cycleFraction(game) {
 
 export function phaseName(game) {
   const f = cycleFraction(game);
-  if (f < 0.42) return 'day';
-  if (f < 0.58) return 'dusk';
-  if (f < 0.88) return 'night';
+  if (f < 0.50) return 'day';
+  if (f < 0.64) return 'dusk';
+  if (f < 0.90) return 'night';
   return 'dawn';
 }
 
@@ -68,6 +68,12 @@ function punchLight(lctx, sx, sy, radius, strength) {
 export function drawLighting(ctx, game) {
   const dark = darkness(game);
   const phase = phaseName(game);
+  if (phase === 'day') {
+    // Daylight gets its own wash, so noon reads as noon even in a bog whose
+    // ground colours stay peat and teal: a thin warm light over everything.
+    ctx.fillStyle = 'rgba(255, 205, 120, 0.06)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
   if (phase === 'dusk' || phase === 'dawn') {
     ctx.fillStyle = 'rgba(255, 138, 61, 0.07)';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);

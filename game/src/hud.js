@@ -3,7 +3,7 @@
 // the judge must see — health, hunger, warmth, pouches, the hour — is here,
 // readable at a glance in a screenshot.
 
-import { INK, VIEW_W, VIEW_H } from './config.js';
+import { DAY_LENGTH, INK, VIEW_W, VIEW_H } from './config.js';
 import { ITEMS, RAW_ITEMS, GEAR } from './inventory.js';
 import { RECIPES } from './crafting.js';
 import { phaseName } from './daynight.js';
@@ -131,7 +131,7 @@ function drawDial(ctx, game) {
   ctx.beginPath();
   ctx.arc(cx, cy, 24, Math.PI, Math.PI * 2);
   ctx.stroke();
-  const f = ((game.cycleT % 240) / 240);
+  const f = ((game.cycleT % DAY_LENGTH) / DAY_LENGTH);
   const angle = Math.PI + f * Math.PI;
   const sx = cx + Math.cos(angle) * 24;
   const sy = cy + Math.sin(angle) * 24;

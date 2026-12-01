@@ -12,9 +12,9 @@ export const WORLD_H = 2200;
 // gather trip before the first dusk, or the lantern never gets built.
 export const DAY_LENGTH = 270;
 export const PHASES = [
-  { name: 'day', until: 0.42 },
-  { name: 'dusk', until: 0.58 },
-  { name: 'night', until: 0.88 },
+  { name: 'day', until: 0.50 },
+  { name: 'dusk', until: 0.64 },
+  { name: 'night', until: 0.90 },
   { name: 'dawn', until: 1.0 },
 ];
 
