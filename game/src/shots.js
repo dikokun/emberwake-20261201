@@ -36,6 +36,10 @@ function stageCover(game) {
   game.inv.pouch = { fiber: 3, resin: 2, flint: 1, peat: 2, glowcap: 1, meat: 0 };
   game.placed.push({ kind: 'brazier', x: player.x - 165, y: player.y + 46, lit: true, born: 0 });
   game.inv.braziersBuilt = 1;
+  game.placed.push({ kind: 'palisade', x: player.x - 96, y: player.y + 128, lit: false, born: 0, hp: 60, maxHp: 60 });
+  game.placed.push({ kind: 'spikes', x: player.x + 118, y: player.y + 118, lit: false, born: 0, uses: 3 });
+  game.inv.palisadesBuilt = 1;
+  game.inv.spikesBuilt = 1;
   for (let i = 0; i < 5; i += 1) {
     const angle = (i / 5) * Math.PI * 2 + 0.4;
     const m = moth(player.x + Math.cos(angle) * 105, player.y + Math.sin(angle) * 82, 'spiral', 3 + i);
@@ -95,6 +99,22 @@ function stageNight(game) {
   diver.diveX = player.x;
   diver.diveY = player.y;
   game.moths.push(diver);
+  // The storm night: a squall pressing the light down, a clawed palisade
+  // between the camp and the old bull working up its warning in the dark.
+  game.weather.squall = 0.85;
+  game.weather.squallTarget = 0.85;
+  game.weather.squallTimer = 999;
+  game.placed.push({ kind: 'palisade', x: brazier.x + 168, y: brazier.y - 6, lit: false, born: 0, hp: 36, maxHp: 60 });
+  game.inv.palisadesBuilt = 1;
+  const bull = game.mirebacks[2] ?? game.mirebacks[0];
+  bull.alpha = true;
+  bull.hp = 8;
+  bull.x = brazier.x + 300;
+  bull.y = brazier.y - 66;
+  bull.homeX = bull.x;
+  bull.homeY = bull.y;
+  bull.state = 'warn';
+  bull.t = 1.5;
 }
 
 function stageDawn(game) {

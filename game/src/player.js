@@ -69,13 +69,16 @@ function updateStats(game, dt) {
   }
 
   const warm = inWarmth(game, player.x, player.y);
+  const squall = game.weather.squall || 0;
   if (warm) {
     player.warmth = Math.min(100, player.warmth + (100 / 14) * dt);
   } else if (isNight(game)) {
-    let drain = DRAIN.warmthNight;
+    let drain = DRAIN.warmthNight * (1 + squall * 0.7);
     if (inv.gear.wrap) drain *= 0.5;
     if (player.lanternLit && inv.gear.lantern) drain *= 0.65;
     player.warmth = Math.max(0, player.warmth - drain * dt);
+  } else if (squall > 0.3) {
+    player.warmth = Math.max(0, player.warmth - DRAIN.warmthFog * squall * dt);
   } else if (inFog(game, player.x, player.y)) {
     player.warmth = Math.max(0, player.warmth - DRAIN.warmthFog * dt);
   } else {

@@ -6,6 +6,7 @@
 
 import { INK, PLAYER } from '../config.js';
 import { isNight } from '../daynight.js';
+import { sfx } from '../audio.js';
 
 const WARN_SECONDS = 1.1;
 const CHARGE_SPEED = 335;
@@ -37,12 +38,37 @@ export function updateMirebacks(game, dt) {
     beast.t -= dt;
     const distToPlayer = Math.hypot(player.x - beast.x, player.y - beast.y);
 
+    // Spike traps: a heavy body crossing flint shards pays for it.
+    beast.trapCd = Math.max(0, (beast.trapCd || 0) - dt);
+    if (beast.trapCd <= 0) {
+      for (const placed of game.placed) {
+        if (placed.kind !== 'spikes' || placed.uses <= 0) continue;
+        if (Math.hypot(placed.x - beast.x, placed.y - beast.y) < 36) {
+          placed.uses -= 1;
+          beast.trapCd = 1;
+          beast.hp -= 1;
+          game.floaters.push({ x: beast.x, y: beast.y - 72, text: '-1', t: 0, colour: '#ffb0a0' });
+          game.floaters.push({ x: placed.x, y: placed.y - 30, text: 'The spikes bite', t: 0, colour: INK.bone });
+          game.particles.push(...dust(beast.x, beast.y + 8, '#d95f43'));
+          if (beast.hp <= 0) {
+            beast.state = 'dead';
+            game.inv.pouch.meat += 2;
+            game.floaters.push({ x: beast.x, y: beast.y - 56, text: 'Mireback down — +2 Mire Meat (R to eat)', t: 0, colour: '#d97557' });
+          }
+          break;
+        }
+      }
+      if (beast.state === 'dead') continue;
+    }
+
     if (spearHit(game, beast)) {
       const bellyOpen = beast.state === 'recover';
-      beast.hp -= bellyOpen ? 2 : 1;
+      const dmg = bellyOpen ? 2 : 1;
+      beast.hp -= dmg;
       player.spearCooldown = Math.max(player.spearCooldown, 0.1);
       game.spearSwing.t = 0; // one swing, one beast
       game.particles.push(...dust(beast.x, beast.y - 10, bellyOpen ? '#e8dcc0' : '#8a7a5f'));
+      game.floaters.push({ x: beast.x, y: beast.y - 72, text: `-${dmg}`, t: 0, colour: '#ffb0a0' });
       if (beast.hp <= 0) {
         beast.state = 'dead';
         game.inv.pouch.meat += 2;
@@ -65,7 +91,8 @@ export function updateMirebacks(game, dt) {
       }
       const nx = beast.x + Math.cos(beast.face) * 22 * dt;
       const ny = beast.y + Math.sin(beast.face) * 22 * dt;
-      if (Math.hypot(nx - beast.homeX, ny - beast.homeY) < 120) {
+      const walled = game.placed.some((p) => p.kind === 'palisade' && Math.hypot(p.x - nx, p.y - ny) < 42);
+      if (!walled && Math.hypot(nx - beast.homeX, ny - beast.homeY) < 120) {
         beast.x = nx;
         beast.y = ny;
       } else {
@@ -90,11 +117,35 @@ export function updateMirebacks(game, dt) {
         beast.charged = 0;
       }
     } else if (beast.state === 'charge') {
-      beast.x += beast.chargeX * CHARGE_SPEED * dt;
-      beast.y += beast.chargeY * CHARGE_SPEED * dt;
-      beast.charged += CHARGE_SPEED * dt;
+      const speed = beast.alpha ? 380 : CHARGE_SPEED;
+      const nx = beast.x + beast.chargeX * speed * dt;
+      const ny = beast.y + beast.chargeY * speed * dt;
+      // A palisade stops the charge cold; the beast claws it apart.
+      const wall = game.placed.find((p) => p.kind === 'palisade' && Math.hypot(p.x - nx, p.y - ny) < 46);
+      if (wall) {
+        beast.clawT = (beast.clawT || 0) - dt;
+        if (beast.clawT <= 0) {
+          beast.clawT = 0.55;
+          const claw = beast.alpha ? 30 : 12;
+          wall.hp -= claw;
+          game.floaters.push({ x: wall.x, y: wall.y - 58, text: `-${claw}`, t: 0, colour: '#ffb0a0' });
+          game.particles.push(...dust(wall.x, wall.y - 16, '#a8c686'));
+          sfx.hit();
+          if (wall.hp <= 0) {
+            game.placed.splice(game.placed.indexOf(wall), 1);
+            game.floaters.push({ x: wall.x, y: wall.y - 40, text: 'The palisade breaks!', t: 0, colour: INK.blood });
+            sfx.crack();
+            beast.state = 'recover';
+            beast.t = 1.2;
+          }
+        }
+        continue;
+      }
+      beast.x = nx;
+      beast.y = ny;
+      beast.charged += speed * dt;
       if (distToPlayer < 34) {
-        player.health = Math.max(0, player.health - 16);
+        player.health = Math.max(0, player.health - (beast.alpha ? 24 : 16));
         player.hurtT = 0.6;
         const push = Math.atan2(player.y - beast.y, player.x - beast.x);
         player.x += Math.cos(push) * 30;
@@ -149,7 +200,8 @@ export function drawMirebacks(ctx, game) {
       continue;
     }
     const flip = Math.cos(beast.face) < 0 ? -1 : 1;
-    ctx.scale(flip, 1);
+    const S = beast.alpha ? 1.45 : 1;
+    ctx.scale(flip * S, S);
     const charging = beast.state === 'charge';
     const warning = beast.state === 'warn';
     if (charging) ctx.translate(Math.sin(game.time * 40 + beast.seed) * 1.4, 0);

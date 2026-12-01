@@ -24,7 +24,7 @@ export function createWeather(seed) {
       speed: range(rng, 6, 15),
     });
   }
-  return { motes, bands, fogLevel: 0 };
+  return { motes, bands, fogLevel: 0, squall: 0, squallTarget: 0, squallTimer: 40, drops: [] };
 }
 
 /** Fog is thick at dawn, thin at day, and gathers again as dusk deepens. */
@@ -40,6 +40,32 @@ export function updateWeather(game, dt) {
   const weather = game.weather;
   const target = targetFog(game);
   weather.fogLevel += (target - weather.fogLevel) * Math.min(1, dt * 0.25);
+  // Squalls: rain that rolls in on its own clock, likelier on the third
+  // night, and while it lasts the bog is colder and every light smaller.
+  weather.squallTimer -= dt;
+  if (weather.squallTimer <= 0) {
+    const chance = game.nights >= 2 ? 0.65 : 0.3;
+    weather.squallTarget = game.rng() < chance ? 0.6 + game.rng() * 0.4 : 0;
+    weather.squallTimer = weather.squallTarget > 0 ? 26 + game.rng() * 20 : 30 + game.rng() * 35;
+    if (weather.squallTarget > 0 && weather.squall < 0.2 && game.screen === 'play') {
+      game.floaters.push({ x: game.player.x, y: game.player.y - 58, text: 'A squall rolls in off the water', t: 0, colour: '#9fc6e8' });
+    }
+  }
+  weather.squall += (weather.squallTarget - weather.squall) * Math.min(1, dt * 0.3);
+  if (weather.squall > 0.25 && weather.drops.length < 130) {
+    for (let i = 0; i < 3; i += 1) {
+      weather.drops.push({
+        x: game.cam.x + game.rng() * 1320, y: game.cam.y - 12,
+        vx: -130 - game.rng() * 60, vy: 640 + game.rng() * 160, len: 13 + game.rng() * 9,
+      });
+    }
+  }
+  for (let i = weather.drops.length - 1; i >= 0; i -= 1) {
+    const drop = weather.drops[i];
+    drop.x += drop.vx * dt;
+    drop.y += drop.vy * dt;
+    if (drop.y > game.cam.y + 740) weather.drops.splice(i, 1);
+  }
   for (const band of weather.bands) {
     band.x += band.speed * dt;
     if (band.x - band.rx > WORLD_W) band.x = -band.rx;
@@ -86,5 +112,16 @@ export function drawWeather(ctx, game) {
     ctx.arc(band.x, band.y, band.rx, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+  // Squall rain: slanted streaks wherever the storm has reached.
+  if (weather.squall > 0.25 && weather.drops.length > 0) {
+    ctx.strokeStyle = `rgba(180, 205, 235, ${0.16 + weather.squall * 0.3})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (const drop of weather.drops) {
+      ctx.moveTo(drop.x, drop.y);
+      ctx.lineTo(drop.x + drop.len * 0.22, drop.y + drop.len);
+    }
+    ctx.stroke();
   }
 }

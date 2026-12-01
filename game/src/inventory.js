@@ -26,6 +26,8 @@ export function createInventory() {
     gear: { lantern: false, spear: false, mask: false, wrap: false },
     braziersBuilt: 0,
     beaconsBuilt: 0,
+    palisadesBuilt: 0,
+    spikesBuilt: 0,
   };
 }
 

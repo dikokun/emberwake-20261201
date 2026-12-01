@@ -91,5 +91,6 @@ export const sfx = {
   dawn() { tone(523, 0.35, 'sine', 0.45); tone(659, 0.35, 'sine', 0.4, null, 0.14); tone(784, 0.5, 'sine', 0.4, null, 0.28); },
   nightfall() { tone(220, 0.7, 'sine', 0.5, 146); tone(110, 0.9, 'triangle', 0.4, 98, 0.1); },
   won() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.4, 'triangle', 0.5, null, i * 0.16)); },
+  crack() { noise(0.28, 0.9, 500); tone(90, 0.3, 'triangle', 0.7, 55); noise(0.18, 0.6, 900, 0.06); },
   over() { tone(196, 1.1, 'sawtooth', 0.4, 49); tone(98, 1.3, 'sine', 0.5, 41, 0.1); },
 };

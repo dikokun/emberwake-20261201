@@ -3,7 +3,7 @@
 // the judge must see — health, hunger, warmth, pouches, the hour — is here,
 // readable at a glance in a screenshot.
 
-import { DAY_LENGTH, INK, VIEW_W, VIEW_H } from './config.js';
+import { DAY_LENGTH, INK, VIEW_W, VIEW_H, WORLD_W, WORLD_H } from './config.js';
 import { ITEMS, RAW_ITEMS, GEAR } from './inventory.js';
 import { RECIPES } from './crafting.js';
 import { phaseName } from './daynight.js';
@@ -226,6 +226,7 @@ function chapterSteps(game) {
     return {
       title: 'NIGHT THREE — THE SIGNAL',
       steps: [
+        { label: 'Lay a Spike Trap', done: game.inv.spikesBuilt >= 1 },
         { label: 'Set a Spore Beacon', done: game.inv.beaconsBuilt >= 1 },
         { label: 'Hold until dawn', done: game.screen === 'won' },
       ],
@@ -238,6 +239,7 @@ function chapterSteps(game) {
         { label: 'Weave the Spore Mask', done: gear.mask },
         { label: 'Stitch the Warmth Wrap', done: gear.wrap },
         { label: 'Raise a second Brazier', done: game.inv.braziersBuilt >= 2 },
+        { label: 'Raise a Palisade', done: game.inv.palisadesBuilt >= 1 },
         { label: 'Hold until dawn', done: game.nights >= 2 },
       ],
     };
@@ -309,10 +311,75 @@ export function drawBanner(ctx, game) {
   ctx.globalAlpha = 1;
 }
 
+function drawMinimap(ctx, game) {
+  // The whole bog on one stitched card: pools, camp, every light and wall
+  // the survivor has raised, every beast still walking, and the survivor.
+  const w = 138;
+  const h = 92;
+  const x = VIEW_W - w - 14;
+  const y = 108;
+  panel(ctx, x, y, w, h + 18);
+  const ix = x + 7;
+  const iy = y + 7;
+  const iw = w - 14;
+  const ih = h - 14;
+  const mx = (wx) => ix + (wx / WORLD_W) * iw;
+  const my = (wy) => iy + (wy / WORLD_H) * ih;
+  ctx.fillStyle = INK.tealDeep;
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.fillStyle = INK.teal;
+  for (const pool of game.world.pools) {
+    ctx.beginPath();
+    ctx.ellipse(mx(pool.x), my(pool.y), Math.max(3, (pool.rx / WORLD_W) * iw), Math.max(2, (pool.ry / WORLD_H) * ih), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const placed of game.placed) {
+    if (placed.kind === 'brazier' || placed.kind === 'beacon') {
+      ctx.fillStyle = INK.amber;
+      ctx.beginPath();
+      ctx.arc(mx(placed.x), my(placed.y), 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (placed.kind === 'palisade') {
+      ctx.fillStyle = INK.bone;
+      ctx.fillRect(mx(placed.x) - 3.5, my(placed.y) - 1.2, 7, 2.4);
+    } else if (placed.kind === 'spikes') {
+      ctx.fillStyle = '#cfd4d8';
+      ctx.fillRect(mx(placed.x) - 1.6, my(placed.y) - 1.6, 3.2, 3.2);
+    }
+  }
+  ctx.fillStyle = INK.bone;
+  ctx.beginPath();
+  ctx.arc(mx(game.world.camp.x), my(game.world.camp.y), 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  for (const beast of game.mirebacks) {
+    if (beast.state === 'dead') continue;
+    ctx.fillStyle = beast.alpha ? INK.amber : 'rgba(217, 95, 67, 0.8)';
+    ctx.beginPath();
+    ctx.arc(mx(beast.x), my(beast.y), beast.alpha ? 3.6 : 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const px = mx(game.player.x);
+  const py = my(game.player.y);
+  ctx.strokeStyle = INK.bone;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(px, py, 4.6 + Math.sin(game.time * 3) * 0.7, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = INK.amberHot;
+  ctx.beginPath();
+  ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = INK.boneDim;
+  ctx.font = '9.5px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('T H E   B O G', x + w / 2, y + h + 11);
+}
+
 export function drawHUD(ctx, game) {
   drawStats(ctx, game);
   drawChecklist(ctx, game);
   drawDial(ctx, game);
+  drawMinimap(ctx, game);
   drawPouches(ctx, game);
   drawHints(ctx, game);
   drawBanner(ctx, game);
@@ -436,7 +503,7 @@ export function drawOver(ctx, game) {
   ctx.fillText(`You held the bog for ${game.nights} night${game.nights === 1 ? '' : 's'}.`, cx, 302);
   ctx.fillStyle = INK.boneDim;
   ctx.font = '15.5px Georgia, serif';
-  ctx.fillText(`Braziers raised: ${game.inv.braziersBuilt} · Beacons lit: ${game.inv.beaconsBuilt} · Pouches gathered: ${game.gatheredTotal}`, cx, 340);
+  ctx.fillText(`Braziers raised: ${game.inv.braziersBuilt} · Beacons lit: ${game.inv.beaconsBuilt} · Palisades raised: ${game.inv.palisadesBuilt} · Pouches gathered: ${game.gatheredTotal}`, cx, 340);
   ctx.fillStyle = INK.amberHot;
   ctx.font = 'bold 17px Georgia, serif';
   ctx.fillText('Press Enter to wake on the shore again', cx, 420);
@@ -457,7 +524,7 @@ export function drawWon(ctx, game) {
   ctx.fillText('and you walked out of Emberwake carrying the light.', cx, 348);
   ctx.fillStyle = INK.boneDim;
   ctx.font = '15.5px Georgia, serif';
-  ctx.fillText(`Nights held: ${game.nights} · Braziers raised: ${game.inv.braziersBuilt} · Beacons lit: ${game.inv.beaconsBuilt} · Pouches gathered: ${game.gatheredTotal}`, cx, 392);
+  ctx.fillText(`Nights held: ${game.nights} · Braziers raised: ${game.inv.braziersBuilt} · Beacons lit: ${game.inv.beaconsBuilt} · Palisades raised: ${game.inv.palisadesBuilt} · Pouches gathered: ${game.gatheredTotal}`, cx, 392);
   ctx.fillStyle = INK.amberHot;
   ctx.font = 'bold 17px Georgia, serif';
   ctx.fillText('Press Enter to wash ashore again', cx, 452);

@@ -36,6 +36,16 @@ export const RECIPES = [
     cost: { resin: 1, flint: 1 },
     answers: 'Burns bright through fog and pulls moths off your back.',
   },
+  {
+    id: 'palisade', kind: 'placed', name: 'Palisade',
+    cost: { fiber: 3, peat: 1 },
+    answers: 'A wall of reed stakes. Mirebacks cannot charge through it — they claw it apart instead.',
+  },
+  {
+    id: 'spikes', kind: 'placed', name: 'Spike Trap',
+    cost: { flint: 2, fiber: 1 },
+    answers: 'Flint shards in the mud. Anything heavy that crosses bleeds for it, three times over.',
+  },
 ];
 
 export function recipeById(id) {
@@ -61,14 +71,19 @@ export function tryCraft(game, recipe) {
   return `${recipe.name} ready — click to set it down`;
 }
 
-/** Set down a paid-for brazier or beacon at the player's feet. */
+/** Set down a paid-for build at the player's feet. */
 export function placePending(game) {
   const kind = game.pendingPlace;
   if (!kind) return;
   const { x, y } = game.player;
-  game.placed.push({ kind, x, y, lit: true, born: game.time });
+  const placed = { kind, x, y, lit: kind === 'brazier' || kind === 'beacon', born: game.time };
+  if (kind === 'palisade') { placed.hp = 60; placed.maxHp = 60; }
+  if (kind === 'spikes') { placed.uses = 3; }
+  game.placed.push(placed);
   if (kind === 'brazier') game.inv.braziersBuilt += 1;
   if (kind === 'beacon') game.inv.beaconsBuilt += 1;
+  if (kind === 'palisade') game.inv.palisadesBuilt += 1;
+  if (kind === 'spikes') game.inv.spikesBuilt += 1;
   game.pendingPlace = null;
 }
 

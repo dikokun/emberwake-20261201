@@ -38,6 +38,7 @@ export function createGame(seed) {
     wheelOpen: false,
     screen: 'title',
     nights: 0,
+    alphaSpawned: false,
     banner: null,
     prevPhase: 'day',
     cam: { x: 0, y: 0 },
@@ -83,6 +84,10 @@ function updateObjective(game) {
     game.objective = 'Fiber + glowcap — stitch a Warmth Wrap against the deepening cold';
   } else if (game.inv.braziersBuilt < 2) {
     game.objective = 'Raise a second brazier — one circle will not hold the bog';
+  } else if (game.inv.palisadesBuilt < 1) {
+    game.objective = 'Raise a palisade — a wall the mirebacks must claw through';
+  } else if (game.inv.spikesBuilt < 1) {
+    game.objective = 'Lay a spike trap — let the mud bite back';
   } else if (game.inv.beaconsBuilt < 1) {
     game.objective = 'Resin + flint — set a Spore Beacon: a signal the fog cannot swallow';
   } else if (game.nights >= 2) {
@@ -130,7 +135,7 @@ function handleWheelAndPlacement(game) {
   if (game.wheelOpen && input.clicked) {
     const wedge = wheelWedgeAt(input.mouseX, input.mouseY);
     if (wedge >= 0) {
-      const recipe = recipeById(['lantern', 'spear', 'mask', 'wrap', 'brazier', 'beacon'][wedge]);
+      const recipe = recipeById(['lantern', 'spear', 'mask', 'wrap', 'brazier', 'beacon', 'palisade', 'spikes'][wedge]);
       const before = game.pendingPlace;
       const result = tryCraft(game, recipe);
       if (result.endsWith('crafted')) sfx.craft();
@@ -138,9 +143,13 @@ function handleWheelAndPlacement(game) {
       if (game.pendingPlace !== before) game.wheelOpen = false;
     }
   } else if (game.pendingPlace && input.clicked) {
+    const kind = game.pendingPlace;
     placePending(game);
     sfx.place();
-    game.floaters.push({ x: game.player.x, y: game.player.y - 42, text: 'Set down. It burns on its own from here', t: 0, colour: '#ffb340' });
+    const text = kind === 'brazier' || kind === 'beacon'
+      ? 'Set down. It burns on its own from here'
+      : 'Set down. The bog will test it soon enough';
+    game.floaters.push({ x: game.player.x, y: game.player.y - 42, text, t: 0, colour: '#ffb340' });
   }
 }
 
@@ -202,6 +211,20 @@ export function stepGame(game, dt) {
   updateWeather(game, dt);
   updateMoths(game, dt);
   updateMirebacks(game, dt);
+  // The third night sends the old bull: bigger than any mireback, faster,
+  // and a palisade is only a delay to it, never an answer.
+  if (game.nights >= 2 && phase === 'night' && !game.alphaSpawned) {
+    game.alphaSpawned = true;
+    const spots = game.world.grazeSpots;
+    const spot = spots[Math.floor(game.rng() * spots.length)] || { x: 1700, y: 1100 };
+    game.mirebacks.push({
+      x: spot.x, y: spot.y, homeX: spot.x, homeY: spot.y,
+      face: 0, state: 'warn', t: 1.6, hp: 8, chargeX: 0, chargeY: 0,
+      charged: 0, seed: 99.7, alpha: true, trapCd: 0, clawT: 0,
+    });
+    game.banner = { text: 'Night three — something big is moving in the reeds. The old bull has woken.', t: 6 };
+    sfx.nightfall();
+  }
   if (game.spearSwing) {
     game.spearSwing.t -= dt;
     if (game.spearSwing.t <= 0) game.spearSwing = null;

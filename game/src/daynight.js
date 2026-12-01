@@ -91,9 +91,11 @@ export function drawLighting(ctx, game) {
   const toScreenX = (x) => x - game.cam.x;
   const toScreenY = (y) => y - game.cam.y;
   const flicker = 1 + Math.sin(game.time * 9.3) * 0.05 + Math.sin(game.time * 23.7) * 0.03;
+  // A squall presses every light down toward the mud.
+  const storm = 1 - 0.22 * (game.weather.squall || 0);
 
   if (game.player.lanternLit && game.inv.gear.lantern) {
-    punchLight(lctx, toScreenX(game.player.x), toScreenY(game.player.y), 215 * flicker, 0.96);
+    punchLight(lctx, toScreenX(game.player.x), toScreenY(game.player.y), 215 * flicker * storm, 0.96);
   } else {
     // Even lanternless, the player is never fully blind: a body's-width of gloom.
     punchLight(lctx, toScreenX(game.player.x), toScreenY(game.player.y), 74, 0.75);
@@ -101,7 +103,7 @@ export function drawLighting(ctx, game) {
   for (const placed of game.placed) {
     if (!placed.lit) continue;
     const radius = placed.kind === 'brazier' ? 168 : 118;
-    punchLight(lctx, toScreenX(placed.x), toScreenY(placed.y), radius * flicker, 0.95);
+    punchLight(lctx, toScreenX(placed.x), toScreenY(placed.y), radius * flicker * storm, 0.95);
   }
   for (const node of game.world.nodes) {
     if (node.kind !== 'glowcap' || node.amount <= 0) continue;

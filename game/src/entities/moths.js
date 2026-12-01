@@ -66,6 +66,7 @@ export function updateMoths(game, dt) {
     moth.flutter += dt * 14;
     if (spearHit(game, moth)) {
       game.particles.push(...burst(moth.x, moth.y, INK.mothGlow));
+      game.floaters.push({ x: moth.x, y: moth.y - 26, text: '-1', t: 0, colour: '#ffb0a0' });
       game.floaters.push({ x: moth.x, y: moth.y - 14, text: 'Moth speared', t: 0, colour: INK.mothGlow });
       moths.splice(i, 1);
       continue;

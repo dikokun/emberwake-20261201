@@ -328,6 +328,23 @@ export function drawWorld(ctx, game) {
     ctx.ellipse(px, py, 260, 150, i, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Ground grain: peat flecks and reed flecks laid by a position hash, so
+  // the flats carry texture instead of flat colour, and the pattern never
+  // swims as the camera moves.
+  for (let gx = 0; gx < WORLD_W; gx += 44) {
+    for (let gy = 0; gy < WORLD_H; gy += 44) {
+      const h1 = Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453;
+      const f1 = h1 - Math.floor(h1);
+      const h2 = Math.sin(gx * 26.651 + gy * 41.3) * 24634.6345;
+      const f2 = h2 - Math.floor(h2);
+      ctx.fillStyle = f1 > 0.62 ? 'rgba(127, 181, 166, 0.13)' : f1 > 0.3 ? 'rgba(20, 16, 12, 0.14)' : 'rgba(236, 225, 200, 0.05)';
+      ctx.fillRect(gx + f1 * 34, gy + f2 * 34, 5, 3);
+      if (f2 > 0.55) {
+        ctx.fillStyle = 'rgba(168, 198, 134, 0.10)';
+        ctx.fillRect(gx + f2 * 30, gy + f1 * 30, 2, 6);
+      }
+    }
+  }
   drawPools(ctx, world);
   drawDecor(ctx, world, time);
   drawNest(ctx, world);
@@ -356,6 +373,53 @@ export function drawPlaced(ctx, game) {
       ctx.beginPath();
       ctx.ellipse(x, y - 8 * flicker, 3.5, 6 * flicker, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (placed.kind === 'palisade') {
+      // A wall of reed stakes bound with fiber: it leans and pales as
+      // mireback claws take their toll, so its health reads at a glance.
+      const wear = placed.hp !== undefined ? placed.hp / placed.maxHp : 1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((1 - wear) * 0.16);
+      ctx.fillStyle = 'rgba(20, 16, 12, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 34, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = -2; i <= 2; i += 1) {
+        const h = 44 - Math.abs(i) * 4 - (1 - wear) * (i % 2 === 0 ? 9 : 3);
+        ctx.fillStyle = i % 2 === 0 ? '#6d5138' : '#7d6244';
+        ctx.beginPath();
+        ctx.moveTo(i * 11 - 4.5, 6);
+        ctx.lineTo(i * 11, 6 - h);
+        ctx.lineTo(i * 11 + 4.5, 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#a8c686';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-26, -14);
+      ctx.lineTo(26, -14);
+      ctx.moveTo(-26, -30);
+      ctx.lineTo(26, -30);
+      ctx.stroke();
+      ctx.restore();
+    } else if (placed.kind === 'spikes') {
+      // Flint shards fanned in the mud; each spent use is a shard gone.
+      ctx.fillStyle = 'rgba(20, 16, 12, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, 26, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const left = placed.uses !== undefined ? placed.uses : 3;
+      for (let i = 0; i < left; i += 1) {
+        const sx = x - 14 + i * 14;
+        ctx.fillStyle = '#cfd4d8';
+        ctx.beginPath();
+        ctx.moveTo(sx - 5, y + 5);
+        ctx.lineTo(sx, y - 13 - (i % 2) * 4);
+        ctx.lineTo(sx + 5, y + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else {
       // Spore beacon: a resin-soaked pole burning with a tall thin flame.
       ctx.strokeStyle = INK.peatDark;
