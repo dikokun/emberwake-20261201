@@ -6,6 +6,8 @@
 
 EMBERWAKE — a survival game that runs entirely in the browser. You wash ashore on a reed bog that breathes: gather reed fiber, bog resin, flint, peat and glowcaps by day, stitch a lantern and a spear at the work stump by dusk, and hold a shrinking circle of warmth while the lantern moths come for your light. Health, hunger and warmth all drain on their own clocks; every crafted answer spends a resource the next danger also wants — resin is lantern light now or spear bindings later, peat is tonight's fire or a permanent brazier camp. Mirebacks graze the open flats by day and charge anything that crowds them, announced a full second early; at night they sleep, the cold does the hunting, and dawn fog rearranges the bog. Every sprite and sound is drawn in code — no assets, no network.
 
+The bog tests you for **three nights**, and the mission list is a story in three chapters: *Night One — The Landing* (lantern, spear, brazier, hold until dawn), *Night Two — What the Fog Hides* (a spore mask, a warmth wrap, a second brazier), and *Night Three — The Signal* (set a Spore Beacon and hold until the third dawn). Burn the signal and survive the third night, and the fog thins, the reeds lay down, and the road out of Emberwake shows through.
+
 ## Run it
 
 ```sh

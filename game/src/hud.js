@@ -219,26 +219,59 @@ export function drawFloaters(ctx, game) {
   ctx.globalAlpha = 1;
 }
 
-function drawChecklist(ctx, game) {
-  // The night's work, as a stitched list under the vitals: what the bog has
-  // asked so far, what is done, and the one line still open. Every mark is
-  // read off the game's real state — a carried lantern, a raised brazier,
-  // a night survived — never staged for the panel.
+function chapterSteps(game) {
   const held = game.inv.pouch;
-  const steps = [
-    { label: 'Gather fiber + resin', done: game.inv.gear.lantern || held.fiber + held.resin >= 3 },
-    { label: 'Stitch the Resin Lantern', done: game.inv.gear.lantern },
-    { label: 'Bind the Flint Spear', done: game.inv.gear.spear },
-    { label: 'Raise a Brazier', done: game.inv.braziersBuilt > 0 },
-    { label: 'Hold until dawn', done: game.nights >= 1 },
-  ];
+  const gear = game.inv.gear;
+  if (game.nights >= 2) {
+    return {
+      title: 'NIGHT THREE — THE SIGNAL',
+      steps: [
+        { label: 'Set a Spore Beacon', done: game.inv.beaconsBuilt >= 1 },
+        { label: 'Hold until dawn', done: game.screen === 'won' },
+      ],
+    };
+  }
+  if (game.nights >= 1) {
+    return {
+      title: 'NIGHT TWO — WHAT THE FOG HIDES',
+      steps: [
+        { label: 'Weave the Spore Mask', done: gear.mask },
+        { label: 'Stitch the Warmth Wrap', done: gear.wrap },
+        { label: 'Raise a second Brazier', done: game.inv.braziersBuilt >= 2 },
+        { label: 'Hold until dawn', done: game.nights >= 2 },
+      ],
+    };
+  }
+  return {
+    title: "NIGHT ONE — THE LANDING",
+    steps: [
+      { label: 'Gather fiber + resin', done: gear.lantern || held.fiber + held.resin >= 3 },
+      { label: 'Stitch the Resin Lantern', done: gear.lantern },
+      { label: 'Bind the Flint Spear', done: gear.spear },
+      { label: 'Raise a Brazier', done: game.inv.braziersBuilt > 0 },
+      { label: 'Hold until dawn', done: game.nights >= 1 },
+    ],
+  };
+}
+
+export function chapterOf(game) {
+  return game.nights >= 2 ? 3 : game.nights >= 1 ? 2 : 1;
+}
+
+function drawChecklist(ctx, game) {
+  // The three nights, as a stitched list under the vitals: the chapter the
+  // bog has reached, what it has asked so far, what is done, and the one
+  // line still open. Every mark is read off the game's real state — a
+  // carried lantern, a raised brazier, a night survived — never staged
+  // for the panel.
+  const { title, steps } = chapterSteps(game);
   const x = 14;
   const y = 134;
-  panel(ctx, x, y, 218, 124);
+  panel(ctx, x, y, 218, 40 + steps.length * 19);
   ctx.fillStyle = INK.boneDim;
   ctx.font = 'bold 11px Georgia, serif';
   ctx.textAlign = 'left';
-  ctx.fillText("THE NIGHT'S WORK", x + 12, y + 20);
+  ctx.fillText(title, x + 12, y + 20);
   const active = steps.findIndex((s) => !s.done);
   steps.forEach((step, i) => {
     const ry = y + 44 + i * 19;
@@ -264,12 +297,25 @@ function drawChecklist(ctx, game) {
   });
 }
 
+// A story beat, lettered large across the upper bog when a chapter turns.
+export function drawBanner(ctx, game) {
+  if (!game.banner || game.banner.t <= 0) return;
+  const a = Math.min(1, game.banner.t / 1.2, (6 - game.banner.t) / 1.2);
+  ctx.globalAlpha = Math.max(0, a);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = INK.bone;
+  ctx.font = 'italic 21px Georgia, serif';
+  ctx.fillText(game.banner.text, VIEW_W / 2, 120);
+  ctx.globalAlpha = 1;
+}
+
 export function drawHUD(ctx, game) {
   drawStats(ctx, game);
   drawChecklist(ctx, game);
   drawDial(ctx, game);
   drawPouches(ctx, game);
   drawHints(ctx, game);
+  drawBanner(ctx, game);
 }
 
 // ---------- the crafting wheel ----------
@@ -363,6 +409,7 @@ export function drawTitle(ctx, game) {
     'At the work stump, stitch what the night demands: a lantern, a spear, a brazier.',
     'At dusk the lantern moths wake toward your light. At night the cold comes for your warmth.',
     'Spend one resource to save another — you cannot afford everything before dark.',
+    'Three nights the bog will test you. On the third, burn a signal it cannot swallow.',
     '',
     'WASD or arrows — move · E — gather · C — craft at the stump · Click — spear',
     'F — light or douse the lantern · R — eat · Shift — run (and hunger runs with you)',
@@ -393,4 +440,25 @@ export function drawOver(ctx, game) {
   ctx.fillStyle = INK.amberHot;
   ctx.font = 'bold 17px Georgia, serif';
   ctx.fillText('Press Enter to wake on the shore again', cx, 420);
+}
+
+export function drawWon(ctx, game) {
+  ctx.fillStyle = 'rgba(12, 14, 10, 0.78)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  const cx = VIEW_W / 2;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = INK.amberHot;
+  ctx.font = 'bold 52px Georgia, serif';
+  ctx.fillText('THE ROAD SHOWED THROUGH', cx, 236);
+  ctx.fillStyle = INK.bone;
+  ctx.font = '18px Georgia, serif';
+  ctx.fillText('The beacon burned through the third dawn, and the spore-fog thinned.', cx, 292);
+  ctx.fillText('The reeds lay down. For the first time, the bog let a road show through —', cx, 320);
+  ctx.fillText('and you walked out of Emberwake carrying the light.', cx, 348);
+  ctx.fillStyle = INK.boneDim;
+  ctx.font = '15.5px Georgia, serif';
+  ctx.fillText(`Nights held: ${game.nights} · Braziers raised: ${game.inv.braziersBuilt} · Beacons lit: ${game.inv.beaconsBuilt} · Pouches gathered: ${game.gatheredTotal}`, cx, 392);
+  ctx.fillStyle = INK.amberHot;
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.fillText('Press Enter to wash ashore again', cx, 452);
 }

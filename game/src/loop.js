@@ -13,7 +13,7 @@ import { createMoths, updateMoths, drawMoths } from './entities/moths.js';
 import { createMirebacks, updateMirebacks, drawMirebacks } from './entities/mireback.js';
 import { phaseName, drawLighting } from './daynight.js';
 import { tryCraft, placePending, recipeById } from './crafting.js';
-import { drawHUD, drawFloaters, drawWheel, drawTitle, drawOver, wheelWedgeAt } from './hud.js';
+import { drawHUD, drawFloaters, drawWheel, drawTitle, drawOver, drawWon, wheelWedgeAt } from './hud.js';
 import { input, wasPressed } from './input.js';
 
 export function createGame(seed) {
@@ -37,6 +37,7 @@ export function createGame(seed) {
     wheelOpen: false,
     screen: 'title',
     nights: 0,
+    banner: null,
     prevPhase: 'day',
     cam: { x: 0, y: 0 },
     nearNode: null,
@@ -75,6 +76,16 @@ function updateObjective(game) {
     game.objective = 'Dawn fog — glowcaps are blooming. Gather, eat, push farther';
   } else if (!game.placed.some((p) => p.kind === 'brazier')) {
     game.objective = 'Peat + flint — raise a brazier: the only safe ground at night';
+  } else if (!inv.gear.mask) {
+    game.objective = 'Glowcap + resin — weave a Spore Mask before the fog deepens';
+  } else if (!inv.gear.wrap) {
+    game.objective = 'Fiber + glowcap — stitch a Warmth Wrap against the deepening cold';
+  } else if (game.inv.braziersBuilt < 2) {
+    game.objective = 'Raise a second brazier — one circle will not hold the bog';
+  } else if (game.inv.beaconsBuilt < 1) {
+    game.objective = 'Resin + flint — set a Spore Beacon: a signal the fog cannot swallow';
+  } else if (game.nights >= 2) {
+    game.objective = 'The signal is lit — hold until the third dawn';
   } else {
     game.objective = 'Gather while the light lasts — the bog rearranges itself in the fog';
   }
@@ -135,14 +146,18 @@ export function stepGame(game, dt) {
   if (game.screen === 'title') {
     updateWeather(game, dt);
     updateParticles(game, dt);
-    if (input.clicked || wasPressed('Enter')) game.screen = 'play';
+    if (input.clicked || wasPressed('Enter')) {
+      game.screen = 'play';
+      game.banner = { text: 'The sea gave you back. The bog is deciding whether to keep you.', t: 6 };
+    }
     return;
   }
-  if (game.screen === 'over') {
+  if (game.screen === 'over' || game.screen === 'won') {
     updateParticles(game, dt);
     if (wasPressed('Enter')) resetGame(game);
     return;
   }
+  if (game.banner && game.banner.t > 0) game.banner.t -= dt;
   if (game.wheelOpen) {
     handleWheelAndPlacement(game);
     return; // the bog holds its breath while the survivor stitches
@@ -154,6 +169,13 @@ export function stepGame(game, dt) {
     if (phase === 'dawn' && game.prevPhase === 'night') {
       game.nights += 1;
       game.floaters.push({ x: game.player.x, y: game.player.y - 52, text: `Dawn — night ${game.nights} survived`, t: 0, colour: '#ffd27a' });
+      if (game.nights >= 3 && game.inv.beaconsBuilt >= 1) {
+        game.screen = 'won';
+      } else if (game.nights === 1) {
+        game.banner = { text: 'Night two — the fog returns thicker, and something in it remembers your light.', t: 6 };
+      } else if (game.nights === 2) {
+        game.banner = { text: 'Night three — burn a signal the fog cannot swallow. Then hold until dawn.', t: 6 };
+      }
     }
     game.prevPhase = phase;
   }
@@ -208,4 +230,5 @@ export function drawGame(ctx, game) {
   drawHUD(ctx, game);
   if (game.wheelOpen) drawWheel(ctx, game);
   if (game.screen === 'over') drawOver(ctx, game);
+  if (game.screen === 'won') drawWon(ctx, game);
 }
