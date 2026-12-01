@@ -16,9 +16,20 @@ export function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
+  window.__audioCtxState = ctx.state;
+  ctx.onstatechange = () => { window.__audioCtxState = ctx.state; };
   master = ctx.createGain();
   master.gain.value = 0.16;
   master.connect(ctx.destination);
+}
+
+// A browser only lets sound start inside a real input handler — a
+// context created or resumed from the animation loop stays suspended
+// forever. So the context is armed here, on the window's own key and
+// pointer events, where the gesture actually lives.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', initAudio);
+  window.addEventListener('keydown', initAudio);
 }
 
 export function toggleMute() {
