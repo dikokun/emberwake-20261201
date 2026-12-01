@@ -219,8 +219,54 @@ export function drawFloaters(ctx, game) {
   ctx.globalAlpha = 1;
 }
 
+function drawChecklist(ctx, game) {
+  // The night's work, as a stitched list under the vitals: what the bog has
+  // asked so far, what is done, and the one line still open. Every mark is
+  // read off the game's real state — a carried lantern, a raised brazier,
+  // a night survived — never staged for the panel.
+  const held = game.inv.pouch;
+  const steps = [
+    { label: 'Gather fiber + resin', done: game.inv.gear.lantern || held.fiber + held.resin >= 3 },
+    { label: 'Stitch the Resin Lantern', done: game.inv.gear.lantern },
+    { label: 'Bind the Flint Spear', done: game.inv.gear.spear },
+    { label: 'Raise a Brazier', done: game.inv.braziersBuilt > 0 },
+    { label: 'Hold until dawn', done: game.nights >= 1 },
+  ];
+  const x = 14;
+  const y = 134;
+  panel(ctx, x, y, 218, 124);
+  ctx.fillStyle = INK.boneDim;
+  ctx.font = 'bold 11px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText("THE NIGHT'S WORK", x + 12, y + 20);
+  const active = steps.findIndex((s) => !s.done);
+  steps.forEach((step, i) => {
+    const ry = y + 44 + i * 19;
+    ctx.strokeStyle = step.done ? INK.amber : 'rgba(184, 171, 141, 0.6)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x + 12, ry - 9, 10, 10);
+    if (step.done) {
+      ctx.strokeStyle = INK.amberHot;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 14.5, ry - 4);
+      ctx.lineTo(x + 17, ry - 1.5);
+      ctx.lineTo(x + 20.5, ry - 7.5);
+      ctx.stroke();
+    }
+    ctx.fillStyle = step.done ? INK.boneDim : i === active ? INK.bone : 'rgba(184, 171, 141, 0.55)';
+    ctx.font = i === active ? 'bold 12.5px Georgia, serif' : '12.5px Georgia, serif';
+    ctx.fillText(step.label, x + 30, ry);
+    if (i === active) {
+      ctx.fillStyle = INK.amber;
+      ctx.fillText('▸', x + 202, ry);
+    }
+  });
+}
+
 export function drawHUD(ctx, game) {
   drawStats(ctx, game);
+  drawChecklist(ctx, game);
   drawDial(ctx, game);
   drawPouches(ctx, game);
   drawHints(ctx, game);
