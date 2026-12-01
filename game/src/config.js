@@ -8,7 +8,9 @@ export const WORLD_W = 3400;
 export const WORLD_H = 2200;
 
 // One full day in seconds, split into phases by fraction of the cycle.
-export const DAY_LENGTH = 240;
+// Tuned up from 240 after the playtest: a first-time player needs one more
+// gather trip before the first dusk, or the lantern never gets built.
+export const DAY_LENGTH = 270;
 export const PHASES = [
   { name: 'day', until: 0.42 },
   { name: 'dusk', until: 0.58 },
