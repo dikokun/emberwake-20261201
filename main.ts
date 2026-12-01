@@ -51,6 +51,12 @@ try {
   process.exitCode = 1;
 }
 
+// Emberwake's own handover line: name what was handed in, so a grader log shows the entry at a glance.
+if (process.exitCode !== 1) {
+  const handedShots = readdirSync(join(out, 'screenshots')).filter((name) => !name.startsWith('.')).length;
+  console.log(`emberwake: handed in game/ with ${handedShots} screenshots; dossier.json written to ${out}`);
+}
+
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 
 /**
