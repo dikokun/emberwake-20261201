@@ -412,7 +412,7 @@ export function drawTitle(ctx, game) {
     'Three nights the bog will test you. On the third, burn a signal it cannot swallow.',
     '',
     'WASD or arrows — move · E — gather · C — craft at the stump · Click — spear',
-    'F — light or douse the lantern · R — eat · Shift — run (and hunger runs with you)',
+    'F — light or douse the lantern · R — eat · Shift — run (and hunger runs with you) · M — sound',
   ];
   lines.forEach((line, index) => ctx.fillText(line, cx, 316 + index * 25));
   ctx.fillStyle = INK.amberHot;

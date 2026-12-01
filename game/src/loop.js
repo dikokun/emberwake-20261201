@@ -13,6 +13,7 @@ import { createMoths, updateMoths, drawMoths } from './entities/moths.js';
 import { createMirebacks, updateMirebacks, drawMirebacks } from './entities/mireback.js';
 import { phaseName, drawLighting } from './daynight.js';
 import { tryCraft, placePending, recipeById } from './crafting.js';
+import { initAudio, toggleMute, sfx } from './audio.js';
 import { drawHUD, drawFloaters, drawWheel, drawTitle, drawOver, drawWon, wheelWedgeAt } from './hud.js';
 import { input, wasPressed } from './input.js';
 
@@ -132,11 +133,13 @@ function handleWheelAndPlacement(game) {
       const recipe = recipeById(['lantern', 'spear', 'mask', 'wrap', 'brazier', 'beacon'][wedge]);
       const before = game.pendingPlace;
       const result = tryCraft(game, recipe);
+      if (result.endsWith('crafted')) sfx.craft();
       game.floaters.push({ x: game.player.x, y: game.player.y - 42, text: result, t: 0, colour: '#ece1c8' });
       if (game.pendingPlace !== before) game.wheelOpen = false;
     }
   } else if (game.pendingPlace && input.clicked) {
     placePending(game);
+    sfx.place();
     game.floaters.push({ x: game.player.x, y: game.player.y - 42, text: 'Set down. It burns on its own from here', t: 0, colour: '#ffb340' });
   }
 }
@@ -148,6 +151,7 @@ export function stepGame(game, dt) {
     updateParticles(game, dt);
     if (input.clicked || wasPressed('Enter')) {
       game.screen = 'play';
+      initAudio();
       game.banner = { text: 'The sea gave you back. The bog is deciding whether to keep you.', t: 6 };
     }
     return;
@@ -166,18 +170,29 @@ export function stepGame(game, dt) {
   game.cycleT += dt;
   const phase = phaseName(game);
   if (phase !== game.prevPhase) {
+    if (phase === 'night' && game.prevPhase === 'dusk') sfx.nightfall();
     if (phase === 'dawn' && game.prevPhase === 'night') {
       game.nights += 1;
       game.floaters.push({ x: game.player.x, y: game.player.y - 52, text: `Dawn — night ${game.nights} survived`, t: 0, colour: '#ffd27a' });
       if (game.nights >= 3 && game.inv.beaconsBuilt >= 1) {
         game.screen = 'won';
+        sfx.won();
       } else if (game.nights === 1) {
+        sfx.dawn();
         game.banner = { text: 'Night two — the fog returns thicker, and something in it remembers your light.', t: 6 };
       } else if (game.nights === 2) {
+        sfx.dawn();
         game.banner = { text: 'Night three — burn a signal the fog cannot swallow. Then hold until dawn.', t: 6 };
+      } else {
+        sfx.dawn();
       }
     }
     game.prevPhase = phase;
+  }
+
+  if (wasPressed('KeyM')) {
+    const nowMuted = toggleMute();
+    game.floaters.push({ x: game.player.x, y: game.player.y - 42, text: nowMuted ? 'Sound off' : 'Sound on', t: 0, colour: '#b8ab8d' });
   }
 
   const pouchBefore = pouchTotal(game.inv);
@@ -195,7 +210,16 @@ export function stepGame(game, dt) {
   updateParticles(game, dt);
   updateObjective(game);
   updateCamera(game);
-  if (game.player.dead) game.screen = 'over';
+  if (game._prevHealth !== undefined && game.player.health < game._prevHealth
+    && game.time - (game._lastHurtSfx || -9) > 0.3) {
+    sfx.hurt();
+    game._lastHurtSfx = game.time;
+  }
+  game._prevHealth = game.player.health;
+  if (game.player.dead && game.screen !== 'over') {
+    game.screen = 'over';
+    sfx.over();
+  }
 }
 
 function drawParticles(ctx, game) {

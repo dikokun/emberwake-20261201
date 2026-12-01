@@ -6,6 +6,7 @@ import { PLAYER, DRAIN, WORLD_W, WORLD_H, INK } from './config.js';
 import { isDown, wasPressed, input } from './input.js';
 import { nearestNode } from './world.js';
 import { addItem } from './inventory.js';
+import { sfx } from './audio.js';
 import { inWarmth } from './crafting.js';
 import { isNight } from './daynight.js';
 import { inFog } from './weather.js';
@@ -104,6 +105,7 @@ function updateGather(game, dt) {
       player.gatherT = 0;
       node.amount -= 1;
       addItem(game.inv, node.kind, 1);
+      sfx.gather();
       game.floaters.push({
         x: node.x, y: node.y - 34, text: `+1 ${node.kind}`, t: 0, colour: '#ece1c8',
       });
@@ -128,12 +130,14 @@ function updateSpear(game, dt) {
   // The thrust lands in an arc ahead of the survivor; the entity files own
   // what a hit means, so here we only mark the swing for them to read.
   game.spearSwing = { x: player.x, y: player.y, face: player.face, t: 0.16 };
+  sfx.swing();
 }
 
 function updateActions(game) {
   const player = game.player;
   if (wasPressed('KeyF') && game.inv.gear.lantern) {
     player.lanternLit = !player.lanternLit;
+    sfx.lantern();
     game.floaters.push({
       x: player.x, y: player.y - 40, t: 0,
       text: player.lanternLit ? 'Lantern lit' : 'Lantern doused — the moths lose the scent',
@@ -144,10 +148,12 @@ function updateActions(game) {
     if (game.inv.pouch.meat > 0) {
       game.inv.pouch.meat -= 1;
       player.hunger = Math.min(100, player.hunger + 48);
+      sfx.eat();
       game.floaters.push({ x: player.x, y: player.y - 40, text: 'Ate mire meat (+48 hunger)', t: 0, colour: '#d97557' });
     } else if (game.inv.pouch.glowcap > 0) {
       game.inv.pouch.glowcap -= 1;
       player.hunger = Math.min(100, player.hunger + 24);
+      sfx.eat();
       game.floaters.push({ x: player.x, y: player.y - 40, text: 'Ate a glowcap (+24 hunger)', t: 0, colour: '#9fe8d8' });
     } else {
       game.floaters.push({ x: player.x, y: player.y - 40, text: 'Nothing to eat in the pouches', t: 0, colour: INK.boneDim });
